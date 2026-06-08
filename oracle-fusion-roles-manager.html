@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Oracle Fusion · Gerenciador de Roles e Usuários</title>
+<style>
+  :root{
+    --bg:#0f172a; --panel:#1e293b; --panel2:#273449; --line:#334155;
+    --txt:#e2e8f0; --muted:#94a3b8; --accent:#3b82f6; --accent2:#2563eb;
+    --ok:#22c55e; --warn:#f59e0b; --err:#ef4444; --chip:#0b1220;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+       background:var(--bg);color:var(--txt);font-size:14px;line-height:1.5}
+  header{background:linear-gradient(135deg,#1e293b,#0f172a);padding:18px 24px;border-bottom:1px solid var(--line)}
+  header h1{margin:0;font-size:19px;display:flex;align-items:center;gap:10px}
+  header .dot{width:10px;height:10px;border-radius:50%;background:var(--err);box-shadow:0 0 8px var(--err)}
+  header .dot.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+  header p{margin:4px 0 0;color:var(--muted);font-size:12.5px}
+  main{max-width:1080px;margin:0 auto;padding:20px 24px 60px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:18px}
+  .card h2{margin:0 0 14px;font-size:15px;display:flex;align-items:center;gap:8px}
+  .card h2 .num{background:var(--accent);color:#fff;width:22px;height:22px;border-radius:6px;
+                display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+  label{display:block;font-size:12px;color:var(--muted);margin:0 0 4px;font-weight:600}
+  input[type=text],input[type=password],input[type=url],input[type=number],textarea,select{
+    width:100%;background:var(--chip);border:1px solid var(--line);color:var(--txt);
+    border-radius:8px;padding:9px 11px;font-size:13px;font-family:inherit}
+  textarea{resize:vertical;min-height:120px;font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}
+  input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent)}
+  .grid{display:grid;gap:12px}
+  .grid.c2{grid-template-columns:1fr 1fr}
+  .grid.c3{grid-template-columns:2fr 1fr 1fr}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .field{margin-bottom:12px}
+  button{background:var(--accent2);color:#fff;border:none;border-radius:8px;padding:10px 16px;
+         font-size:13px;font-weight:600;cursor:pointer;transition:.15s}
+  button:hover{background:var(--accent)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  button.ghost{background:transparent;border:1px solid var(--line);color:var(--txt)}
+  button.ghost:hover{background:var(--panel2)}
+  button.danger{background:var(--err)}
+  button.sm{padding:6px 11px;font-size:12px}
+  .tabs{display:flex;gap:6px;margin-bottom:16px;border-bottom:1px solid var(--line)}
+  .tab{padding:10px 16px;cursor:pointer;color:var(--muted);font-weight:600;font-size:13px;
+       border-bottom:2px solid transparent;margin-bottom:-1px}
+  .tab.active{color:var(--txt);border-bottom-color:var(--accent)}
+  .tabpane{display:none}
+  .tabpane.active{display:block}
+  .hint{font-size:12px;color:var(--muted);margin:6px 0 0}
+  .pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700}
+  .pill.ok{background:rgba(34,197,94,.15);color:#86efac}
+  .pill.err{background:rgba(239,68,68,.15);color:#fca5a5}
+  .pill.warn{background:rgba(245,158,11,.15);color:#fcd34d}
+  .pill.skip{background:rgba(148,163,184,.15);color:#cbd5e1}
+  table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:12px}
+  th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+  tbody tr:hover{background:var(--panel2)}
+  .mono{font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .progress{height:8px;background:var(--chip);border-radius:99px;overflow:hidden;margin:12px 0}
+  .progress>div{height:100%;width:0;background:var(--accent);transition:width .2s}
+  #log{background:#060a14;border:1px solid var(--line);border-radius:8px;padding:12px;
+       font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;
+       max-height:340px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+  .log-req{color:#7dd3fc}.log-res-ok{color:#86efac}.log-res-err{color:#fca5a5}
+  .log-info{color:#cbd5e1}.log-warn{color:#fcd34d}.log-time{color:#64748b}
+  details{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-bottom:10px}
+  details summary{cursor:pointer;font-weight:600;font-size:13px}
+  details[open] summary{margin-bottom:8px}
+  .doc{font-size:13px;color:var(--txt)}
+  .doc h3{font-size:13px;margin:14px 0 6px;color:var(--accent)}
+  .doc code{background:var(--chip);padding:1px 6px;border-radius:5px;font-size:12px;color:#fcd34d}
+  .doc ol,.doc ul{margin:6px 0;padding-left:22px}
+  .doc li{margin:4px 0}
+  .doc pre{background:var(--chip);border:1px solid var(--line);border-radius:8px;padding:10px;overflow:auto;font-size:12px}
+  .callout{border-left:3px solid var(--warn);background:rgba(245,158,11,.08);padding:10px 14px;border-radius:0 8px 8px 0;margin:10px 0}
+  .callout.info{border-left-color:var(--accent);background:rgba(59,130,246,.08)}
+  .callout.err{border-left-color:var(--err);background:rgba(239,68,68,.08)}
+  .stat{display:flex;gap:16px;flex-wrap:wrap;margin:10px 0}
+  .stat span{font-size:12px;color:var(--muted)}
+  .stat b{color:var(--txt)}
+  @media(max-width:720px){.grid.c2,.grid.c3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="dot" id="connDot"></span> Oracle Fusion · Gerenciador de Roles e Usuários
+      <span style="font-size:11px;font-weight:600;background:#2563eb;color:#fff;padding:2px 8px;border-radius:99px;margin-left:6px">v3</span></h1>
+  <p>Adicionar/remover roles em massa via CSV e extrair os acessos de uma lista de usuários — tudo via REST API (SCIM).</p>
+</header>
+
+<main>
+
+  <!-- ===================== CONEXÃO ===================== -->
+  <div class="card">
+    <h2><span class="num">1</span> Conexão</h2>
+    <div class="field">
+      <label>URL base do ambiente (sem barra no final)</label>
+      <input type="url" id="baseUrl" placeholder="https://seu-ambiente.fa.us2.oraclecloud.com" autocomplete="off" />
+    </div>
+    <div class="grid c2">
+      <div class="field">
+        <label>Usuário</label>
+        <input type="text" id="user" placeholder="usuario.integracao" autocomplete="off" />
+      </div>
+      <div class="field">
+        <label>Senha</label>
+        <input type="password" id="pass" placeholder="••••••••" autocomplete="off" />
+      </div>
+    </div>
+    <div class="field">
+      <label>Proxy CORS (opcional) — necessário se o navegador bloquear as chamadas. Use <code>{url}</code> como placeholder, ou deixe sem placeholder para o proxy prefixar a URL.</label>
+      <input type="text" id="proxy" placeholder="ex: https://meu-proxy.com/?url={url}   ou   http://localhost:8080/" autocomplete="off" />
+    </div>
+    <div class="grid c2">
+      <div class="field">
+        <label>Intervalo entre requisições (ms) — evita throttling</label>
+        <input type="number" id="delay" value="250" min="0" step="50" />
+      </div>
+      <div class="field">
+        <label>Lembrar URL/usuário/proxy neste navegador? (a senha NUNCA é salva)</label>
+        <select id="remember"><option value="1">Sim</option><option value="0">Não</option></select>
+      </div>
+    </div>
+    <div class="row">
+      <button id="btnTest">Testar conexão</button>
+      <span id="connStatus" class="hint">Não testada.</span>
+    </div>
+  </div>
+
+  <!-- ===================== INSTRUÇÕES ===================== -->
+  <details open>
+    <summary>📘 Instruções de uso (clique para expandir/recolher)</summary>
+    <div class="doc">
+      <div class="callout err">
+        <b>⚠️ Importante — CORS:</b> navegadores bloqueiam chamadas diretas de uma página local para
+        <code>*.oraclecloud.com</code> porque a Oracle não envia os cabeçalhos de liberação (CORS).
+        Você tem duas saídas (escolha uma):
+        <ol>
+          <li><b>Proxy CORS</b> — preencha o campo <i>Proxy CORS</i> acima apontando para um proxy
+          (próprio ou um serviço). Recomendado para uso recorrente.</li>
+          <li><b>Chrome sem segurança web</b> — apenas para testes locais. Feche todas as janelas do Chrome e abra pelo terminal:
+            <pre>macOS:  open -na "Google Chrome" --args --user-data-dir="/tmp/chrome-no-cors" --disable-web-security
+Windows: chrome.exe --user-data-dir="C:\chrome-no-cors" --disable-web-security</pre>
+            Depois abra este arquivo HTML nessa janela. <b>Nunca</b> navegue na internet com esse perfil.
+          </li>
+        </ol>
+      </div>
+
+      <h3>Pré-requisitos no Oracle Fusion</h3>
+      <ul>
+        <li>O usuário informado precisa do privilégio <code>ASE_REST_SERVICE_ACCESS_IDENTITY_INTEGRATION_PRIV</code> (acesso às APIs SCIM de identidade) para gerenciar roles.</li>
+        <li>Para <i>extrair</i> roles, o mesmo acesso de leitura aos usuários SCIM é suficiente.</li>
+      </ul>
+
+      <h3>Passo a passo</h3>
+      <ol>
+        <li>Preencha <b>URL base</b>, <b>usuário</b> e <b>senha</b> e clique em <b>Testar conexão</b>.</li>
+        <li><b>Aba “Gerenciar acessos (CSV)”</b>: cole o CSV com 3 colunas — <code>usuario,role,acao</code>.
+          <ul>
+            <li><code>acao</code> = <code>add</code> (adicionar) ou <code>rem</code> (remover). Também aceita <code>remove</code>/<code>a</code>/<code>r</code>.</li>
+            <li>Exemplo: <code>joao,ORA_FINANCIALS_EXAMPLE,add</code></li>
+            <li>A coluna <code>role</code> aceita o <b>nome de exibição</b> (Display Name do Security Console), o <b>código</b> da role, ou o <b>id/GUID</b> da role. A ferramenta tenta casar por nome e por código e mostra no log qual role foi encontrada antes de aplicar.</li>
+            <li>É possível informar várias roles na mesma linha separando por <code>;</code> (ex.: <code>joao,ROLE_A;ROLE_B,add</code>).</li>
+            <li>Uma linha de cabeçalho (ex.: <code>usuario,role,acao</code>) é detectada e ignorada automaticamente.</li>
+          </ul>
+        </li>
+        <li><b>Aba “Extrair acessos”</b>: cole uma lista de usuários (um por linha, ou separados por vírgula/espaço) e clique em <b>Extrair</b>. O resultado pode ser baixado em CSV.</li>
+      </ol>
+
+      <h3>Como funciona por baixo (APIs usadas)</h3>
+      <ul>
+        <li><b>Extrair / localizar usuário:</b> <code>GET /hcmRestApi/scim/Users?filter=userName eq "x"&attributes=id,userName,active,roles</code> — o array <code>roles</code> traz nome e id de cada role do usuário.</li>
+        <li><b>Localizar role:</b> <code>GET /hcmRestApi/scim/Roles?filter=displayName eq "x"</code> (com fallback por “contém” e por código).</li>
+        <li><b>Adicionar/Remover:</b> <code>PATCH /hcmRestApi/scim/Roles/{roleId}</code> com corpo
+          <code>{ "schemas":["urn:scim:schemas:extension:enterprise:2.0:Role"], "members":[{ "value":"&lt;userId&gt;", "operation":"ADD" }] }</code>.
+          Para remover, <code>operation</code> = <code>delete</code>. (No recurso SCIM <i>Users</i> o array <code>roles</code> é somente-leitura, por isso a alteração é feita no recurso <i>Roles</i>.)</li>
+      </ul>
+      <p class="hint">Referências: REST API for Common Features (Roles / SCIM Users), HCM Employees Roles, e SCM REST API. Os corpos e nomes de campo ficam visíveis no <b>Log</b> para auditoria/ajuste fino.</p>
+    </div>
+  </details>
+
+  <!-- ===================== AÇÕES ===================== -->
+  <div class="card">
+    <div class="tabs">
+      <div class="tab active" data-tab="manage">⚙️ Gerenciar acessos (CSV)</div>
+      <div class="tab" data-tab="extract">📤 Extrair acessos</div>
+      <div class="tab" data-tab="roles">🗂 Roles do ambiente</div>
+    </div>
+
+    <!-- ----- GERENCIAR ----- -->
+    <div class="tabpane active" id="pane-manage">
+      <div class="field">
+        <label>CSV — colunas: <span class="mono">usuario,role,acao</span></label>
+        <textarea id="csv" placeholder="joao,ORA_EXAMPLE_ROLE,add&#10;maria,Employee,add&#10;joao,ORA_OLD_ROLE,rem"></textarea>
+      </div>
+      <div class="row">
+        <button id="btnRun">▶ Processar CSV</button>
+        <button id="btnStop" class="danger" disabled>■ Parar</button>
+        <button id="btnExample" class="ghost sm">Inserir exemplo</button>
+        <button id="btnClearCsv" class="ghost sm">Limpar</button>
+      </div>
+      <div class="progress"><div id="barManage"></div></div>
+      <div class="stat" id="statManage" style="display:none">
+        <span>Total: <b id="mTotal">0</b></span>
+        <span style="color:#86efac">OK: <b id="mOk">0</b></span>
+        <span style="color:#fca5a5">Erros: <b id="mErr">0</b></span>
+        <span style="color:#cbd5e1">Ignorados: <b id="mSkip">0</b></span>
+      </div>
+      <div id="manageResults"></div>
+    </div>
+
+    <!-- ----- EXTRAIR ----- -->
+    <div class="tabpane" id="pane-extract">
+      <div class="field">
+        <label>Lista de usuários (um por linha, ou separados por vírgula/espaço)</label>
+        <textarea id="userList" placeholder="joao&#10;maria&#10;carlos.silva"></textarea>
+      </div>
+      <div class="row">
+        <button id="btnExtract">📤 Extrair roles</button>
+        <button id="btnStopX" class="danger" disabled>■ Parar</button>
+        <button id="btnDownload" class="ghost sm" disabled>⬇ Baixar CSV</button>
+        <button id="btnClearList" class="ghost sm">Limpar</button>
+      </div>
+      <div class="progress"><div id="barExtract"></div></div>
+      <div class="stat" id="statExtract" style="display:none">
+        <span>Usuários: <b id="xUsers">0</b></span>
+        <span>Roles encontradas: <b id="xRoles">0</b></span>
+        <span style="color:#fca5a5">Não encontrados: <b id="xMiss">0</b></span>
+      </div>
+      <div id="extractResults"></div>
+    </div>
+
+    <!-- ----- ROLES DO AMBIENTE ----- -->
+    <div class="tabpane" id="pane-roles">
+      <p class="hint">Lista <b>todas as roles</b> do ambiente via SCIM (<span class="mono">GET /hcmRestApi/scim/Roles</span>, paginado). Útil para descobrir o nome exato e o <b>id</b> de cada role.</p>
+      <div class="row">
+        <button id="btnRoles">🗂 Listar todas as roles</button>
+        <button id="btnStopR" class="danger" disabled>■ Parar</button>
+        <button id="btnDownloadRoles" class="ghost sm" disabled>⬇ Baixar CSV</button>
+        <input type="text" id="roleFilter" placeholder="filtrar na tabela…" style="max-width:240px" />
+      </div>
+      <div class="progress"><div id="barRoles"></div></div>
+      <div class="stat" id="statRoles" style="display:none">
+        <span>Roles carregadas: <b id="rTotal">0</b></span>
+        <span>Exibindo: <b id="rShown">0</b></span>
+      </div>
+      <div id="rolesResults"></div>
+    </div>
+  </div>
+
+  <!-- ===================== LOG ===================== -->
+  <div class="card">
+    <h2 style="justify-content:space-between">
+      <span><span class="num">📜</span> Log de requisições</span>
+      <span class="row">
+        <label style="margin:0;display:flex;gap:6px;align-items:center;cursor:pointer">
+          <input type="checkbox" id="verbose" checked style="width:auto"> verbose (mostrar corpos)
+        </label>
+        <button id="btnClearLog" class="ghost sm">Limpar log</button>
+      </span>
+    </h2>
+    <div id="log"><span class="log-info">Pronto. Configure a conexão e teste.</span></div>
+  </div>
+
+</main>
+
+<script>
+"use strict";
+
+/* ====== Constantes de API (ajuste aqui se seu pod exigir formato diferente) ====== */
+const SCIM_USERS = "/hcmRestApi/scim/Users";
+const SCIM_ROLES = "/hcmRestApi/scim/Roles";
+const ROLE_PATCH_SCHEMA = "urn:scim:schemas:extension:enterprise:2.0:Role";
+const OP_ADD = "ADD";       // operação de adição de membro
+const OP_REMOVE = "delete"; // operação de remoção de membro
+
+/* ====== Estado ====== */
+const state = { stop:false, running:false, userCache:new Map(), roleCache:new Map(), lastExtract:[], lastRoles:[] };
+
+/* ====== Helpers de DOM ====== */
+const $ = id => document.getElementById(id);
+const el = (tag, cls, html) => { const e=document.createElement(tag); if(cls)e.className=cls; if(html!=null)e.innerHTML=html; return e; };
+
+/* ====== Log ====== */
+function ts(){ const d=new Date(); return d.toLocaleTimeString("pt-BR",{hour12:false})+"."+String(d.getMilliseconds()).padStart(3,"0"); }
+function logLine(cls, text){
+  const box=$("log");
+  const line=el("div", cls);
+  line.innerHTML = '<span class="log-time">'+ts()+'</span>  '+escapeHtml(text);
+  box.appendChild(line);
+  box.scrollTop = box.scrollHeight;
+}
+function escapeHtml(s){ return String(s).replace(/[&<>]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
+
+/* ====== Conexão / config ====== */
+function cfg(){
+  return {
+    base: $("baseUrl").value.trim().replace(/\/+$/,""),
+    user: $("user").value,
+    pass: $("pass").value,
+    proxy: $("proxy").value.trim(),
+    delay: Math.max(0, parseInt($("delay").value||"0",10)),
+    verbose: $("verbose").checked,
+  };
+}
+function b64(str){ return btoa(unescape(encodeURIComponent(str))); }
+function applyProxy(url, proxy){
+  if(!proxy) return url;
+  if(proxy.includes("{url}")) return proxy.replace("{url}", encodeURIComponent(url));
+  return proxy.replace(/\/+$/,"") + "/" + url;
+}
+function setConnDot(ok){ $("connDot").classList.toggle("on", !!ok); }
+
+/* ====== Fetch genérico para o Fusion ====== */
+async function fusionFetch(method, fullUrl, bodyObj){
+  const c = cfg();
+  if(!c.base) throw new Error("Informe a URL base do ambiente.");
+  if(!c.user) throw new Error("Informe o usuário.");
+  const headers = { "Authorization":"Basic "+b64(c.user+":"+c.pass), "Accept":"application/json" };
+  if(bodyObj) headers["Content-Type"]="application/json";
+  const target = applyProxy(fullUrl, c.proxy);
+
+  logLine("log-req", "→ "+method+" "+fullUrl);
+  if(c.verbose && bodyObj) logLine("log-req", "   body: "+JSON.stringify(bodyObj));
+
+  let res, text;
+  try{
+    res = await fetch(target, { method, headers, body: bodyObj?JSON.stringify(bodyObj):undefined });
+    text = await res.text();
+  }catch(e){
+    logLine("log-res-err", "✗ FALHA DE REDE/CORS: "+e.message+"  (verifique proxy ou modo sem-CORS do navegador)");
+    throw new Error("Falha de rede/CORS: "+e.message);
+  }
+  let data=null;
+  try{ data = text ? JSON.parse(text) : null; }catch(_){ data = text; }
+
+  const okCls = res.ok ? "log-res-ok" : "log-res-err";
+  logLine(okCls, (res.ok?"✓ ":"✗ ")+res.status+" "+res.statusText+"  ("+method+" "+shortPath(fullUrl)+")");
+  if(c.verbose && text){
+    const preview = typeof data==="object" ? JSON.stringify(data) : String(text);
+    logLine(okCls, "   resp: "+(preview.length>1200?preview.slice(0,1200)+" …":preview));
+  }
+  return { res, data, text };
+}
+function shortPath(u){ try{ return new URL(u).pathname + (new URL(u).search||""); }catch(_){ return u; } }
+
+/* ====== Resolução de usuário ====== */
+async function resolveUser(userName){
+  const key = userName.toLowerCase();
+  if(state.userCache.has(key)) return state.userCache.get(key);
+  const c = cfg();
+  const filter = 'userName eq "'+userName.replace(/"/g,'\\"')+'"';
+  // query mínima (só filter) — evita 400 por 'attributes'/'count' e reduz quebra em proxies. roles vêm por padrão.
+  const url = c.base + SCIM_USERS + "?filter=" + encodeURIComponent(filter);
+  const { res, data, text } = await fusionFetch("GET", url);
+  if(!res.ok){
+    const d = (data && (data.detail||data.message||(data.Errors&&data.Errors[0]&&(data.Errors[0].description||data.Errors[0].detail)))) || text || res.statusText;
+    throw new Error("buscar usuário "+res.status+": "+String(d).replace(/\s+/g," ").slice(0,220));
+  }
+  const list = (data && (data.Resources||data.resources)) || [];
+  if(list.length===0) throw new Error('Usuário não encontrado: "'+userName+'"');
+  if(list.length>1) logLine("log-warn", '   ⚠ múltiplos usuários para "'+userName+'", usando o primeiro (id '+list[0].id+')');
+  const u = list[0];
+  const result = { id:u.id, userName:u.userName, active:u.active, roles:u.roles||[] };
+  state.userCache.set(key, result);
+  return result;
+}
+
+/* ====== Resolução de role (aceita display name, código ou id) ====== */
+function looksLikeId(s){ return /^[0-9A-Fa-f]{20,}$/.test(s) || /^[0-9a-fA-F-]{30,}$/.test(s); }
+async function resolveRole(roleStr){
+  const key = roleStr.toLowerCase();
+  if(state.roleCache.has(key)) return state.roleCache.get(key);
+  const c = cfg();
+
+  // 1) parece um id/GUID -> usa direto
+  if(looksLikeId(roleStr)){
+    const r = { id:roleStr, displayName:roleStr, how:"id direto" };
+    state.roleCache.set(key, r); return r;
+  }
+  const esc = roleStr.replace(/"/g,'\\"');
+
+  // 2) match exato por displayName
+  let url = c.base + SCIM_ROLES + '?filter=' + encodeURIComponent('displayName eq "'+esc+'"');
+  let { res, data, text } = await fusionFetch("GET", url);
+  if(!res.ok && (res.status===400||res.status===401||res.status===403)){
+    const d = (data && (data.detail||data.message)) || text || res.statusText;
+    throw new Error("buscar role "+res.status+": "+String(d).replace(/\s+/g," ").slice(0,200));
+  }
+  let list = (data && (data.Resources||data.resources)) || [];
+  if(res.ok && list.length===1){
+    const r = { id:list[0].id, displayName:list[0].displayName, how:"displayName exato" };
+    logLine("log-info", '   ✓ role "'+roleStr+'" → '+r.displayName+' (id '+r.id+')');
+    state.roleCache.set(key, r); return r;
+  }
+
+  // 3) fallback: "contém" (cobre código x nome de exibição diferentes)
+  url = c.base + SCIM_ROLES + '?filter=' + encodeURIComponent('displayName co "'+esc+'"');
+  ({ res, data } = await fusionFetch("GET", url));
+  list = (data && (data.Resources||data.resources)) || [];
+  if(res.ok && list.length){
+    // tenta match exato case-insensitive entre os candidatos
+    const exact = list.find(r => (r.displayName||"").toLowerCase() === key);
+    if(exact){
+      const r = { id:exact.id, displayName:exact.displayName, how:"displayName (ci)" };
+      logLine("log-info", '   ✓ role "'+roleStr+'" → '+r.displayName+' (id '+r.id+')');
+      state.roleCache.set(key, r); return r;
+    }
+    if(list.length===1){
+      const r = { id:list[0].id, displayName:list[0].displayName, how:"único candidato 'contém'" };
+      logLine("log-warn", '   ⚠ role "'+roleStr+'" casou por aproximação → '+r.displayName+' (id '+r.id+')');
+      state.roleCache.set(key, r); return r;
+    }
+    // ambíguo: lista candidatos no log
+    logLine("log-warn", '   ⚠ "'+roleStr+'" ambíguo. Candidatos: '+list.map(r=>r.displayName).slice(0,10).join(" | "));
+    throw new Error('Role ambígua: "'+roleStr+'" ('+list.length+' candidatos). Use o nome exato ou o id.');
+  }
+  throw new Error('Role não encontrada: "'+roleStr+'"');
+}
+
+/* ====== Add / Remove membership ====== */
+async function changeMembership(userId, roleId, action){
+  const op = action==="add" ? OP_ADD : OP_REMOVE;
+  const body = { schemas:[ROLE_PATCH_SCHEMA], members:[ { value:userId, operation:op } ] };
+  const url = cfg().base + SCIM_ROLES + "/" + encodeURIComponent(roleId);
+  const { res, data, text } = await fusionFetch("PATCH", url, body);
+  if(!res.ok){
+    let detail = (data && (data.detail||data.message)) || text || res.statusText;
+    throw new Error("PATCH falhou ("+res.status+"): "+String(detail).slice(0,300));
+  }
+  return true;
+}
+
+/* ====== Parser de CSV ====== */
+function parseCsvLine(line){
+  const out=[]; let cur=""; let q=false;
+  for(let i=0;i<line.length;i++){
+    const ch=line[i];
+    if(q){
+      if(ch==='"' && line[i+1]==='"'){ cur+='"'; i++; }
+      else if(ch==='"'){ q=false; }
+      else cur+=ch;
+    }else{
+      if(ch==='"') q=true;
+      else if(ch===',' || ch==='\t'){ out.push(cur); cur=""; } // delimitador de coluna (; fica reservado p/ separar roles dentro da célula)
+      else cur+=ch;
+    }
+  }
+  out.push(cur);
+  return out.map(s=>s.trim());
+}
+function normAction(a){
+  const s=(a||"").toLowerCase().trim();
+  if(["add","a","adicionar","incluir","+"].includes(s)) return "add";
+  if(["rem","r","remove","remover","delete","del","-","excluir"].includes(s)) return "rem";
+  return null;
+}
+function parseCsv(text){
+  const rows=[];
+  const lines=text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+  for(let i=0;i<lines.length;i++){
+    const cells=parseCsvLine(lines[i]);
+    if(cells.length<3) { rows.push({raw:lines[i], error:"linha com menos de 3 colunas"}); continue; }
+    const user=cells[0], roleField=cells[1], action=cells[2];
+    // detecta cabeçalho
+    if(i===0 && /^usuario|user/i.test(user) && /role/i.test(roleField) && /acao|action/i.test(action)) continue;
+    const act=normAction(action);
+    const roles = roleField.split(/;|\|/).map(r=>r.trim()).filter(Boolean);
+    if(!user){ rows.push({raw:lines[i], error:"usuário vazio"}); continue; }
+    if(!roles.length){ rows.push({raw:lines[i], error:"role vazia"}); continue; }
+    if(!act){ rows.push({raw:lines[i], user, error:'ação inválida: "'+action+'" (use add/rem)'}); continue; }
+    for(const role of roles) rows.push({ user, role, action:act });
+  }
+  return rows;
+}
+
+/* ====== UI: tabs ====== */
+document.querySelectorAll(".tab").forEach(t=>{
+  t.addEventListener("click", ()=>{
+    document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+    document.querySelectorAll(".tabpane").forEach(x=>x.classList.remove("active"));
+    t.classList.add("active");
+    $("pane-"+t.dataset.tab).classList.add("active");
+  });
+});
+
+/* ====== Persistência leve (sem senha) ====== */
+function saveCfg(){
+  if($("remember").value!=="1"){ localStorage.removeItem("offm"); return; }
+  localStorage.setItem("offm", JSON.stringify({
+    base:$("baseUrl").value, user:$("user").value, proxy:$("proxy").value,
+    delay:$("delay").value, remember:"1"
+  }));
+}
+function loadCfg(){
+  try{
+    const s=JSON.parse(localStorage.getItem("offm")||"null");
+    if(s){ $("baseUrl").value=s.base||""; $("user").value=s.user||""; $("proxy").value=s.proxy||"";
+           $("delay").value=s.delay||"250"; $("remember").value="1"; }
+  }catch(_){}
+}
+["baseUrl","user","proxy","delay","remember"].forEach(id=> $(id).addEventListener("change", saveCfg));
+
+/* ====== Testar conexão ====== */
+$("btnTest").addEventListener("click", async ()=>{
+  const c=cfg();
+  $("connStatus").textContent="testando…";
+  setConnDot(false);
+  try{
+    const url=c.base + SCIM_USERS + "?count=1&attributes=id,userName";
+    const { res } = await fusionFetch("GET", url);
+    if(res.ok){ $("connStatus").innerHTML='<span class="pill ok">conectado</span>'; setConnDot(true); }
+    else if(res.status===401){ $("connStatus").innerHTML='<span class="pill err">401 — usuário/senha inválidos</span>'; }
+    else { $("connStatus").innerHTML='<span class="pill warn">'+res.status+' — sem acesso ou endpoint inválido</span>'; }
+  }catch(e){
+    $("connStatus").innerHTML='<span class="pill err">falha: '+escapeHtml(e.message)+'</span>';
+  }
+});
+
+/* ====== Processar CSV ====== */
+function setManageBusy(b){
+  state.running=b; state.stop=false;
+  $("btnRun").disabled=b; $("btnStop").disabled=!b; $("btnExtract").disabled=b;
+}
+$("btnStop").addEventListener("click", ()=>{ state.stop=true; logLine("log-warn","⏹ parada solicitada…"); });
+
+$("btnRun").addEventListener("click", async ()=>{
+  const rows=parseCsv($("csv").value);
+  if(!rows.length){ alert("CSV vazio ou inválido."); return; }
+  setManageBusy(true);
+  $("statManage").style.display="flex";
+  const tbl=el("table");
+  tbl.innerHTML="<thead><tr><th>#</th><th>Usuário</th><th>Role</th><th>Ação</th><th>Status</th><th>Detalhe</th></tr></thead><tbody></tbody>";
+  $("manageResults").innerHTML=""; $("manageResults").appendChild(tbl);
+  const tb=tbl.querySelector("tbody");
+  let ok=0,err=0,skip=0;
+  const c=cfg();
+
+  for(let i=0;i<rows.length;i++){
+    if(state.stop){ logLine("log-warn","Processamento interrompido em "+i+"/"+rows.length); break; }
+    const r=rows[i];
+    const tr=el("tr");
+    const aLabel = r.action==="add"?"adicionar":(r.action==="rem"?"remover":"-");
+    tr.innerHTML='<td>'+(i+1)+'</td><td class="mono">'+escapeHtml(r.user||"")+'</td>'+
+                 '<td class="mono">'+escapeHtml(r.role||r.raw||"")+'</td>'+
+                 '<td>'+aLabel+'</td><td><span class="pill skip">…</span></td><td></td>';
+    tb.appendChild(tr);
+    const stCell=tr.children[4], dtCell=tr.children[5];
+
+    if(r.error){ stCell.innerHTML='<span class="pill skip">ignorado</span>'; dtCell.textContent=r.error; skip++; updManage(rows.length,ok,err,skip); continue; }
+
+    try{
+      logLine("log-info","["+(i+1)+"/"+rows.length+"] "+r.action.toUpperCase()+" "+r.user+" / "+r.role);
+      const u=await resolveUser(r.user);
+      const role=await resolveRole(r.role);
+      await changeMembership(u.id, role.id, r.action);
+      stCell.innerHTML='<span class="pill ok">OK</span>';
+      dtCell.innerHTML='user '+escapeHtml(u.id)+' · role '+escapeHtml(role.displayName);
+      ok++;
+      // invalida cache de roles do usuário (mudou)
+      state.userCache.delete(r.user.toLowerCase());
+    }catch(e){
+      stCell.innerHTML='<span class="pill err">erro</span>';
+      dtCell.textContent=e.message; err++;
+      logLine("log-res-err","   ✗ "+e.message);
+    }
+    updManage(rows.length,ok,err,skip);
+    $("barManage").style.width = Math.round((i+1)/rows.length*100)+"%";
+    if(c.delay) await sleep(c.delay);
+  }
+  setManageBusy(false);
+  logLine("log-info","Concluído. OK="+ok+" Erros="+err+" Ignorados="+skip);
+});
+function updManage(total,ok,err,skip){ $("mTotal").textContent=total; $("mOk").textContent=ok; $("mErr").textContent=err; $("mSkip").textContent=skip; }
+function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
+
+/* ====== Extrair ====== */
+function setExtractBusy(b){
+  state.running=b; state.stop=false;
+  $("btnExtract").disabled=b; $("btnStopX").disabled=!b; $("btnRun").disabled=b;
+}
+$("btnStopX").addEventListener("click", ()=>{ state.stop=true; logLine("log-warn","⏹ parada solicitada…"); });
+
+$("btnExtract").addEventListener("click", async ()=>{
+  const raw=$("userList").value.trim();
+  if(!raw){ alert("Cole ao menos um usuário."); return; }
+  const users=[...new Set(raw.split(/[\s,;]+/).map(s=>s.trim()).filter(Boolean))];
+  setExtractBusy(true);
+  $("statExtract").style.display="flex";
+  $("btnDownload").disabled=true;
+  const tbl=el("table");
+  tbl.innerHTML="<thead><tr><th>#</th><th>Usuário</th><th>Ativo</th><th>Role (Display Name)</th><th>Role Id</th></tr></thead><tbody></tbody>";
+  $("extractResults").innerHTML=""; $("extractResults").appendChild(tbl);
+  const tb=tbl.querySelector("tbody");
+  state.lastExtract=[];
+  let roleCount=0, miss=0, idx=0;
+  const c=cfg();
+
+  for(let i=0;i<users.length;i++){
+    if(state.stop){ logLine("log-warn","Extração interrompida em "+i+"/"+users.length); break; }
+    const uname=users[i];
+    try{
+      logLine("log-info","["+(i+1)+"/"+users.length+"] extraindo "+uname);
+      // força releitura (cache pode estar invalidado)
+      state.userCache.delete(uname.toLowerCase());
+      const u=await resolveUser(uname);
+      if(!u.roles.length){
+        idx++;
+        addExtractRow(tb, idx, uname, fmtActive(u.active), "(sem roles)", "");
+        state.lastExtract.push({ user:uname, active:u.active, role:"", roleId:"" });
+      }else{
+        for(const role of u.roles){
+          idx++; roleCount++;
+          const disp=role.display||role.value||"";
+          addExtractRow(tb, idx, uname, fmtActive(u.active), disp, role.value||"");
+          state.lastExtract.push({ user:uname, active:u.active, role:disp, roleId:role.value||"" });
+        }
+      }
+    }catch(e){
+      miss++; idx++;
+      addExtractRow(tb, idx, uname, "—", '<span class="pill err">'+escapeHtml(e.message)+'</span>', "");
+      logLine("log-res-err","   ✗ "+e.message);
+    }
+    $("xUsers").textContent=users.length; $("xRoles").textContent=roleCount; $("xMiss").textContent=miss;
+    $("barExtract").style.width=Math.round((i+1)/users.length*100)+"%";
+    if(c.delay) await sleep(c.delay);
+  }
+  setExtractBusy(false);
+  $("btnDownload").disabled = state.lastExtract.length===0;
+  logLine("log-info","Extração concluída. Usuários="+users.length+" Roles="+roleCount+" Falhas="+miss);
+});
+function fmtActive(a){ return a===false?"não":(a===true?"sim":"—"); }
+function addExtractRow(tb, n, user, active, role, roleId){
+  const tr=el("tr");
+  tr.innerHTML='<td>'+n+'</td><td class="mono">'+escapeHtml(user)+'</td><td>'+active+'</td>'+
+               '<td>'+role+'</td><td class="mono">'+escapeHtml(roleId)+'</td>';
+  tb.appendChild(tr);
+}
+$("btnDownload").addEventListener("click", ()=>{
+  if(!state.lastExtract.length) return;
+  const head="usuario,ativo,role,role_id";
+  const body=state.lastExtract.map(r=>[r.user, r.active===false?"nao":(r.active===true?"sim":""), csvCell(r.role), csvCell(r.roleId)].join(",")).join("\n");
+  const blob=new Blob([head+"\n"+body], {type:"text/csv;charset=utf-8"});
+  const a=el("a"); a.href=URL.createObjectURL(blob);
+  a.download="acessos_oracle_fusion.csv"; a.click(); URL.revokeObjectURL(a.href);
+});
+function csvCell(s){ s=String(s==null?"":s); return /[",\n]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s; }
+
+/* ====== Listar todas as roles do ambiente (SCIM Roles, paginado) ====== */
+function setRolesBusy(b){
+  state.running=b; state.stop=false;
+  $("btnRoles").disabled=b; $("btnStopR").disabled=!b; $("btnRun").disabled=b; $("btnExtract").disabled=b;
+}
+$("btnStopR").addEventListener("click", ()=>{ state.stop=true; logLine("log-warn","⏹ parada solicitada…"); });
+
+$("btnRoles").addEventListener("click", async ()=>{
+  const c=cfg();
+  if(!c.base){ alert("Informe a URL base e a conexão."); return; }
+  setRolesBusy(true);
+  state.lastRoles=[];
+  $("statRoles").style.display="flex";
+  $("btnDownloadRoles").disabled=true;
+  $("rolesResults").innerHTML="";
+  const pageSize=200;
+  let start=1, total=null, guard=0;
+  try{
+    while(true){
+      if(state.stop){ logLine("log-warn","Listagem interrompida em "+state.lastRoles.length+" roles"); break; }
+      if(++guard>1000){ logLine("log-warn","limite de páginas atingido"); break; }
+      const url=c.base + SCIM_ROLES + "?startIndex="+start+"&count="+pageSize;
+      const { res, data, text } = await fusionFetch("GET", url);
+      if(!res.ok){
+        const d=(data && (data.detail||data.message)) || text || res.statusText;
+        throw new Error("listar roles "+res.status+": "+String(d).replace(/\s+/g," ").slice(0,200));
+      }
+      if(total===null) total = data && (data.totalResults!=null ? data.totalResults : null);
+      const page=(data && (data.Resources||data.resources)) || [];
+      if(!page.length) break;
+      for(const r of page){
+        state.lastRoles.push({
+          displayName: r.displayName || (r.name && (r.name.formatted||r.name.givenName)) || "",
+          id: r.id || "",
+          desc: (r["urn:scim:schemas:extension:enterprise:2.0:Role"] && r["urn:scim:schemas:extension:enterprise:2.0:Role"].description) || r.description || ""
+        });
+      }
+      $("rTotal").textContent=state.lastRoles.length;
+      if(total){ $("barRoles").style.width=Math.min(100,Math.round(state.lastRoles.length/total*100))+"%"; }
+      logLine("log-info","   …"+state.lastRoles.length+(total?("/"+total):"")+" roles");
+      start += page.length;
+      if(total && state.lastRoles.length>=total) break;
+      if(page.length<pageSize && !total) break; // servidor sem totalResults e última página
+      if(c.delay) await sleep(c.delay);
+    }
+    // ordena por displayName
+    state.lastRoles.sort((a,b)=> (a.displayName||"").localeCompare(b.displayName||"","pt"));
+    renderRoles("");
+    $("barRoles").style.width="100%";
+    $("btnDownloadRoles").disabled = state.lastRoles.length===0;
+    logLine("log-info","Listagem concluída: "+state.lastRoles.length+" roles.");
+  }catch(e){
+    logLine("log-res-err","✗ "+e.message);
+    $("rolesResults").innerHTML='<div class="callout err" style="margin-top:12px">'+escapeHtml(e.message)+'</div>';
+  }
+  setRolesBusy(false);
+});
+
+function renderRoles(filter){
+  const f=(filter||"").toLowerCase().trim();
+  const rows = f ? state.lastRoles.filter(r => (r.displayName+" "+r.id+" "+r.desc).toLowerCase().includes(f)) : state.lastRoles;
+  $("rShown").textContent=rows.length;
+  if(!state.lastRoles.length){ $("rolesResults").innerHTML=""; return; }
+  const tbl=el("table");
+  tbl.innerHTML="<thead><tr><th>#</th><th>Role (Display Name)</th><th>Id</th><th>Descrição</th></tr></thead><tbody></tbody>";
+  const tb=tbl.querySelector("tbody");
+  rows.forEach((r,i)=>{
+    const tr=el("tr");
+    tr.innerHTML='<td>'+(i+1)+'</td><td>'+escapeHtml(r.displayName)+'</td>'+
+                 '<td class="mono">'+escapeHtml(r.id)+'</td><td>'+escapeHtml(r.desc||"")+'</td>';
+    tb.appendChild(tr);
+  });
+  $("rolesResults").innerHTML=""; $("rolesResults").appendChild(tbl);
+}
+$("roleFilter").addEventListener("input", e=> renderRoles(e.target.value));
+$("btnDownloadRoles").addEventListener("click", ()=>{
+  if(!state.lastRoles.length) return;
+  const head="role_display_name,role_id,descricao";
+  const body=state.lastRoles.map(r=>[csvCell(r.displayName), csvCell(r.id), csvCell(r.desc||"")].join(",")).join("\n");
+  const blob=new Blob([head+"\n"+body], {type:"text/csv;charset=utf-8"});
+  const a=el("a"); a.href=URL.createObjectURL(blob);
+  a.download="roles_oracle_fusion.csv"; a.click(); URL.revokeObjectURL(a.href);
+});
+
+/* ====== Botões diversos ====== */
+$("btnExample").addEventListener("click", ()=>{
+  $("csv").value="usuario,role,acao\njoao,Employee,add\nmaria,ORA_FIN_FINANCIAL_ANALYST_JOB,add\njoao,ORA_OLD_ROLE,rem";
+});
+$("btnClearCsv").addEventListener("click", ()=>{ $("csv").value=""; $("manageResults").innerHTML=""; $("statManage").style.display="none"; $("barManage").style.width="0"; });
+$("btnClearList").addEventListener("click", ()=>{ $("userList").value=""; $("extractResults").innerHTML=""; $("statExtract").style.display="none"; $("barExtract").style.width="0"; $("btnDownload").disabled=true; });
+$("btnClearLog").addEventListener("click", ()=>{ $("log").innerHTML='<span class="log-info">Log limpo.</span>'; });
+
+/* ====== Init ====== */
+loadCfg();
+logLine("log-info","[v3] Carregado em "+new Date().toLocaleString("pt-BR")+" · nova aba 'Roles do ambiente' + busca SCIM simplificada. Lembre-se do aviso de CORS.");
+</script>
+</body>
+</html>
